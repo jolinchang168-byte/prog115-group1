@@ -1,0 +1,70 @@
+# 期末專案資料字典：題目 A 時段血糖分析
+
+- **專案主題**：連續血糖監測 (CGM) 24小時時段血糖最高與最低分析（題目 A）
+- **數據來源**：ShanghaiT1DM 公開資料集 (`cgm_dirty.csv` / `cgm_one_patient.csv`)
+- **總資料筆數**：658 列
+
+---
+
+## 一、 資料字典規格表 (Data Dictionary Table)
+
+| 欄位名稱 | 原始型態 | 目標型態 | 單位 | 欄位說明 | 數值涵蓋範圍 | 缺值標記寫法 | 缺值筆數 | 可用列數 (比例) | 題目 A 專屬處理與規格決議 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `Timestamp` | `object` | `datetime64[ns]` | 無 | 連續血糖監測時間戳記（每 15 分鐘紀錄一筆） | 2021-07-30 16:43 至 2021-08-06 14:28（共 8 天數據） | 無缺值 | 0 筆 (0.0%) | 658 筆 (100.0%) | 使用 `pd.to_datetime()` 轉型，並提取 `.dt.hour` (0~23) 作為 24 小時時段分組之主鍵。 |
+| `CGM` | `float64` | `float64` | `mg/dL` | 連續血糖監測讀值 (Continuous Glucose Monitoring) | 48.6 ~ 307.8 mg/dL（臨床目標範圍：70–180 mg/dL） | 無缺值 | 0 筆 (0.0%) | 658 筆 (100.0%) | 保持 `float64` 精度。依 `Hour` 時段進行 `groupby()` 計算平均血糖，找出最高與最低血糖時段。 |
+| `Hour` *(衍生)* | *無* | `int64` | 小時 | 由 `Timestamp` 提取之小時數 (0~23) | 0 ~ 23 (共 24 個小時時段) | 無缺值 | 0 筆 (0.0%) | 658 筆 (100.0%) | 核心分組維度。24 個小時時段均有資料，每小時包含 24~28 筆血糖讀值，分組均勻。 |
+| `Dietary intake` | `object` | `object` | 無 | 病患自主飲食內容描述紀錄 | 文字描述（如餐點內容） | 「未記錄」: 636 筆<br>「data not available」: 12 筆 | 648 筆 (98.5%) | 10 筆 (1.5%) | 文字型態缺值高達 98.5%。於題目 A 分析中予以排除，不作為變數使用。 |
+
+---
+
+## 二、 數據檢查與驗證紀錄 (Data Verification Logs)
+
+本專案使用 `pandas` 對原始資料檔進行基礎結構與缺值真實狀況檢驗：
+
+### 1. 基礎結構檢驗 (`df.info()` & `df.isna().sum()`)
+```python
+import pandas as pd
+
+df = pd.read_csv("cgm_dirty.csv")
+
+print("--- 資料維度 ---")
+print(df.shape)  # 輸出: (658, 3)
+
+print("\n--- 預設缺值檢驗 isna().sum() ---")
+print(df.isna().sum())
+# 輸出：
+# Timestamp         0
+# CGM               0
+# Dietary intake    0
+# dtype: int64
+```
+> **檢驗說明**：預設工具 `isna().sum()` 回報 `Dietary intake` 缺值為 0 筆，係因缺值以文字「未記錄」與「data not available」呈現，而非 Python 標準 `NaN`。
+
+### 2. 隱藏缺值清查 (`df['Dietary intake'].value_counts()`)
+```python
+diet_counts = df["Dietary intake"].value_counts()
+print(diet_counts.head(5))
+# 輸出：
+# 未記錄                 636
+# data not available     12
+# 燕麥片                   1
+# 牛奶                     1
+```
+- **真實缺值加總**：`636 + 12 = 648 筆` (98.5%)
+- **真實可用筆數**：`10 筆` (1.5%)
+
+---
+
+## 三、 專案題目 A 可行性評估 (Feasibility Analysis)
+
+1. **維度與欄位需求**：  
+   題目 A 旨在分析「一天 24 小時中，哪個小時平均血糖最高與最低」。`Timestamp` 與 `CGM` 兩欄位完整無缺，足以支援時間轉型、小時提取與時段統計。
+2. **數據分佈與涵蓋率**：  
+   8 天數據共 658 列，24 個小時時段皆包含資料，無任何小時時段缺漏，具備極高之分析可行性。
+3. **數據清理處置**：  
+   `Timestamp` 轉型為時間型態並衍生 `Hour` 欄位；`Dietary intake` 因有效率低於 2% 確定排除。
+`` Rainer
+
+---
+
+直接複製上面區塊的所有內容，貼到 GitHub 的 `Data_Dictionary.md` 新增檔案頁面中即可！
