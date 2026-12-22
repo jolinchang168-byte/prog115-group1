@@ -66,5 +66,3 @@ print(diet_counts.head(5))
 `` Rainer
 
 ---
-
-直接複製上面區塊的所有內容，貼到 GitHub 的 `Data_Dictionary.md` 新增檔案頁面中即可！
