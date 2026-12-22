@@ -14,3 +14,25 @@ def tir(frame, low=70, high=180):
         return None
     g = frame[COL]
     return round(g.between(low, high).mean() * 100, 1)
+
+import pandas as pd
+
+def hourly_summary(frame, time_col="時間", glucose_col="血糖"):
+    """
+    計算一天 24 個小時的血糖筆數與平均血糖。
+    如果 frame 是 None 或空的，回傳 None（避免後續測資 H3 空組中斷）。
+    """
+    if frame is None or len(frame) == 0:
+        return None
+
+    temp = frame.copy()
+    temp[time_col] = pd.to_datetime(temp[time_col])
+    temp["小時"] = temp[time_col].dt.hour
+
+    summary = (
+        temp.groupby("小時")[glucose_col]
+        .agg(筆數="count", 平均血糖="mean")
+        .reset_index()
+    )
+    summary["平均血糖"] = summary["平均血糖"].round(1)
+    return summary
