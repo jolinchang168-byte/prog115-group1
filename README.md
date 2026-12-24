@@ -14,3 +14,5 @@
 鄭尹瑄|YinXuannn|
 楊淳涵|dolly-155|
 李佩宸|peipei11111|
+
+主notebook :測資.py (裡面包含欄位和缺值、圖表程式、測資T1~T5)
